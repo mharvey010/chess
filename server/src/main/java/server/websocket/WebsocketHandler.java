@@ -30,17 +30,22 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
     @Override
     public void handleMessage(WsMessageContext ctx) throws Exception {
-        UserGameCommand command = new Gson().fromJson(ctx.message(), UserGameCommand.class);
-        switch (command.getCommandType()) {
-            case CONNECT -> service.connect(command.getAuthToken(), command.getGameID(), ctx.session);
-//            case MAKE_MOVE -> ;
-//            case LEAVE -> ;
-//            case RESIGN -> ;
+        try {
+            UserGameCommand command = new Gson().fromJson(ctx.message(), UserGameCommand.class);
+            switch (command.getCommandType()) {
+                case CONNECT -> service.connect(command.getAuthToken(), command.getGameID(), ctx.session);
+//                case MAKE_MOVE -> ;
+                case LEAVE -> service.leaveGame(command.getAuthToken(), command.getGameID(), ctx.session);
+//                case RESIGN -> service.resign(command.getAuthToken(), command.getGameID());
+            }
+        } catch (Exception e) {
+            connections.sendToClient(ctx.session, new ErrorMessage(e.getMessage()));
         }
     }
 
     @Override
     public void handleClose(WsCloseContext ctx) {
         System.out.println("Websocket closed");
+
     }
 }

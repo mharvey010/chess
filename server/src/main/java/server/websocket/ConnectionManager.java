@@ -17,10 +17,13 @@ public class ConnectionManager {
         connections.computeIfAbsent(gameID, k -> new HashSet<>()).add(connection);
     }
 
-    public void remove(String authToken, Integer gameID) {
+    public void remove(String authToken, Integer gameID, Session session) {
         var playerConnections = connections.get(gameID);
         if (playerConnections != null) {
             playerConnections.removeIf(conn -> conn.authToken().equals(authToken));
+        }
+        if (session.isOpen()) {
+            session.close();
         }
     }
 

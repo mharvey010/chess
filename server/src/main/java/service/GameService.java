@@ -8,6 +8,7 @@ import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
 import org.eclipse.jetty.websocket.api.Session;
 
+import javax.swing.*;
 import java.util.Collection;
 import java.util.Objects;
 
@@ -70,10 +71,13 @@ public class GameService {
 
     public void connect(String authToken, int gameID, Session session) throws Exception {
         AuthData auth = authDAO.getAuth(authToken);
+        if (auth == null) {
+            throw new Exception("Error: Unauthorized");
+        }
         String username = auth.username();
         GameData gameData = gameDAO.getGame(gameID);
         if (gameData == null) {
-            throw new BadRequestException();
+            throw new Exception("Error: Game not found");
         }
         connections.add(authToken, gameID, session);
         String message;
@@ -88,6 +92,26 @@ public class GameService {
         LoadGameMessage loadNotification = new LoadGameMessage(gameData.game());
         connections.sendToClient(session, loadNotification);
         connections.broadcast(authToken, gameID, notification);
+    }
+
+    public void leaveGame(String authToken, int gameID, Session session) throws Exception {
+        connections.remove(authToken, gameID, session);
+        GameData game = gameDAO.getGame(gameID);
+        AuthData auth = authDAO.getAuth(authToken);
+        if (game.gameStatus().equals(ACTIVE)) {
+            if (auth.username().equals(game.blackUsername())) {
+                GameData newGame = new GameData(
+                        gameID, game.whiteUsername(), null, game.gameName(), game.game(), game.gameStatus());
+                gameDAO.updateGame(gameID, newGame);
+            } else if (auth.username().equals(game.whiteUsername())) {
+                GameData newGame = new GameData(
+                        gameID, null, game.blackUsername(), game.gameName(), game.game(), game.gameStatus());
+                gameDAO.updateGame(gameID, newGame);
+            }
+        }
+        String message = String.format("%s left the game.", auth.username());
+        NotificationMessage notification = new NotificationMessage(message);
+        connections.broadcast(null, gameID, notification);
     }
 
     private boolean isBadJoinRequest(JoinGameRequest request) throws Exception {
