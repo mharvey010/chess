@@ -72,6 +72,9 @@ public class GameService {
         AuthData auth = authDAO.getAuth(authToken);
         String username = auth.username();
         GameData gameData = gameDAO.getGame(gameID);
+        if (gameData == null) {
+            throw new BadRequestException();
+        }
         connections.add(authToken, gameID, session);
         String message;
         if (username.equals(gameData.whiteUsername())) {

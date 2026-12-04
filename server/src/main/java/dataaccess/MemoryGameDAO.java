@@ -1,6 +1,7 @@
 package dataaccess;
 
 import model.GameData;
+import model.GameStatus;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -12,7 +13,8 @@ public class MemoryGameDAO implements GameDAO {
 
     public int createGame(String gameName) throws DataAccessException {
         int gameID = nextID++;
-        GameData newGame = new GameData(gameID, null, null, gameName, new chess.ChessGame());
+        GameData newGame = new GameData(
+                gameID, null, null, gameName, new chess.ChessGame(), GameStatus.ACTIVE);
         games.put(gameID, newGame);
         return gameID;
     }

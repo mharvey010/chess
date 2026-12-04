@@ -5,6 +5,7 @@ import com.google.gson.Gson;
 import dataaccess.DataAccessException;
 import dataaccess.GameDAO;
 import model.GameData;
+import model.GameStatus;
 
 import java.sql.Statement;
 import java.util.ArrayList;
@@ -21,10 +22,11 @@ public class SQLGameDAO implements GameDAO {
 
     public int createGame(String gameName) throws DataAccessException {
         try (var conn = DatabaseManager.getConnection()) {
-            String statement = "INSERT INTO games (game_name, game) VALUES (?, ?);";
+            String statement = "INSERT INTO games (game_name, game, game_status) VALUES (?, ?, ?);";
             try (var ps = conn.prepareStatement(statement, Statement.RETURN_GENERATED_KEYS)) {
                 ps.setString(1, gameName);
                 ps.setString(2, new Gson().toJson(new chess.ChessGame()));
+                ps.setString(3, GameStatus.ACTIVE.name());
                 ps.executeUpdate();
                 try (var rs = ps.getGeneratedKeys()) {
                     if (rs.next()) {
@@ -50,8 +52,10 @@ public class SQLGameDAO implements GameDAO {
                         String blackUser = rs.getString(3);
                         String gameName = rs.getString(4);
                         String gameString = rs.getString(5);
+                        String statusString = rs.getString(6);
+                        GameStatus status = GameStatus.valueOf(statusString);
                         ChessGame game = new Gson().fromJson(gameString, ChessGame.class);
-                        return new GameData(id, whiteUser, blackUser, gameName, game);
+                        return new GameData(id, whiteUser, blackUser, gameName, game, status);
                     }
                     return null;
                 }
@@ -64,7 +68,8 @@ public class SQLGameDAO implements GameDAO {
     public void updateGame(int gameID, GameData newGame) throws DataAccessException {
         try (var conn = DatabaseManager.getConnection()) {
             String statement =
-            "UPDATE games SET id = ?, white_username = ?, black_username = ?, game_name = ?, game = ? WHERE id = ?;";
+            "UPDATE games SET id = ?, white_username = ?, black_username = ?, " +
+                    "game_name = ?, game = ?, game_status = ? WHERE id = ?;";
 
             try (var ps = conn.prepareStatement(statement)) {
                 ps.setInt(1, newGame.gameID());
@@ -72,7 +77,8 @@ public class SQLGameDAO implements GameDAO {
                 ps.setString(3, newGame.blackUsername());
                 ps.setString(4, newGame.gameName());
                 ps.setString(5, new Gson().toJson(newGame.game()));
-                ps.setInt(6, gameID);
+                ps.setString(6, newGame.gameStatus().name());
+                ps.setInt(7, gameID);
                 ps.executeUpdate();
             }
         } catch (Exception e) {
@@ -92,8 +98,10 @@ public class SQLGameDAO implements GameDAO {
                         String blackUser = rs.getString(3);
                         String gameName = rs.getString(4);
                         String gameString = rs.getString(5);
+                        String statusString = rs.getString(6);
+                        GameStatus status = GameStatus.valueOf(statusString);
                         ChessGame game = new Gson().fromJson(gameString, ChessGame.class);
-                        gameList.add(new GameData(id, whiteUser, blackUser, gameName, game));
+                        gameList.add(new GameData(id, whiteUser, blackUser, gameName, game, status));
                     }
                     return gameList;
                 }
@@ -122,6 +130,7 @@ public class SQLGameDAO implements GameDAO {
             black_username VARCHAR(32),
             game_name VARCHAR(30) NOT NULL,
             game TEXT NOT NULL,
+            game_status VARCHAR(20) NOT NULL,
             PRIMARY KEY (id)
         );
         """
