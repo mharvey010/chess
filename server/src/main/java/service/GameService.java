@@ -2,6 +2,7 @@ package service;
 
 import dataaccess.*;
 import model.*;
+import static model.GameStatus.*;
 import server.websocket.ConnectionManager;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
@@ -46,18 +47,23 @@ public class GameService {
             throw new BadRequestException();
         }
         GameData game = gameDAO.getGame(request.gameID());
+        if (game.gameStatus() == GAME_OVER) {
+            throw new BadRequestException();
+        }
         String user = authDAO.getAuth(token).username();
         if (request.playerColor().equals("WHITE")) {
             if (game.whiteUsername() != null) {
                 throw new AlreadyTakenException();
             }
-            GameData newGame = new GameData(request.gameID(), user, game.blackUsername(), game.gameName(), game.game());
+            GameData newGame = new GameData(
+                    request.gameID(), user, game.blackUsername(), game.gameName(), game.game(), ACTIVE);
             gameDAO.updateGame(request.gameID(), newGame);
         } else if (request.playerColor().equals("BLACK")) {
             if (game.blackUsername() != null) {
                 throw new AlreadyTakenException();
             }
-            GameData newGame = new GameData(request.gameID(), game.whiteUsername(), user, game.gameName(), game.game());
+            GameData newGame = new GameData(
+                    request.gameID(), game.whiteUsername(), user, game.gameName(), game.game(), ACTIVE);
             gameDAO.updateGame(request.gameID(), newGame);
         }
     }

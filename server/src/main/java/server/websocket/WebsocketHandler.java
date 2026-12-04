@@ -43,10 +43,4 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     public void handleClose(WsCloseContext ctx) {
         System.out.println("Websocket closed");
     }
-
-//    private void connect(Integer gameID, Session session) {
-//        connections.add(gameID, session);
-//        // create server message
-//        // broadcast the message to the websocket sessions
-//    }
 }

@@ -7,4 +7,5 @@ public record GameData(
         String whiteUsername,
         String blackUsername,
         String gameName,
-        ChessGame game) { }
+        ChessGame game,
+        GameStatus gameStatus) { }
