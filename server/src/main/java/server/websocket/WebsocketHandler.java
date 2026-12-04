@@ -1,5 +1,7 @@
 package server.websocket;
+
 import com.google.gson.Gson;
+import service.GameService;
 import websocket.commands.UserGameCommand;
 import io.javalin.websocket.WsCloseContext;
 import io.javalin.websocket.WsCloseHandler;
@@ -8,10 +10,17 @@ import io.javalin.websocket.WsConnectHandler;
 import io.javalin.websocket.WsMessageContext;
 import io.javalin.websocket.WsMessageHandler;
 import org.eclipse.jetty.websocket.api.Session;
+import websocket.messages.*;
 
 public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsCloseHandler {
 
-//    private final ConnectionManager connections = new ConnectionManager();
+    private final ConnectionManager connections;
+    private final GameService service;
+
+    public WebsocketHandler(ConnectionManager connections, GameService service) {
+        this.connections = connections;
+        this.service = service;
+    }
 
     @Override
     public void handleConnect(WsConnectContext ctx) {
@@ -20,10 +29,11 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     }
 
     @Override
-    public void handleMessage(WsMessageContext ctx) {
+    public void handleMessage(WsMessageContext ctx) throws Exception {
         UserGameCommand command = new Gson().fromJson(ctx.message(), UserGameCommand.class);
         switch (command.getCommandType()) {
-            case CONNECT -> connect(command.getGameID(), ctx.session);
+            case CONNECT -> service.connect(command.getAuthToken(), command.getGameID(), ctx.session);
+//            case CONNECT -> connect(command.getGameID(), ctx.session);
 //            case MAKE_MOVE -> ;
 //            case LEAVE -> ;
 //            case RESIGN -> ;
@@ -35,9 +45,9 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         System.out.println("Websocket closed");
     }
 
-    private void connect(Integer gameID, Session session) {
-        // add session to connections
-        // create server message
-        // broadcast the message to the websocket sessions
-    }
+//    private void connect(Integer gameID, Session session) {
+//        connections.add(gameID, session);
+//        // create server message
+//        // broadcast the message to the websocket sessions
+//    }
 }

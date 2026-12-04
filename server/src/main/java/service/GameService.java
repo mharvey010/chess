@@ -2,6 +2,9 @@ package service;
 
 import dataaccess.*;
 import model.*;
+import server.websocket.ConnectionManager;
+import websocket.messages.NotificationMessage;
+import org.eclipse.jetty.websocket.api.Session;
 
 import java.util.Collection;
 import java.util.Objects;
@@ -9,10 +12,12 @@ import java.util.Objects;
 public class GameService {
     private final GameDAO gameDAO;
     private final AuthDAO authDAO;
+    private final ConnectionManager connections;
 
-    public GameService(GameDAO gameDAO, AuthDAO authDAO) {
+    public GameService(GameDAO gameDAO, AuthDAO authDAO, ConnectionManager connections) {
         this.gameDAO = gameDAO;
         this.authDAO = authDAO;
+        this.connections = connections;
     }
 
     public Collection<GameData> listGames(String token) throws Exception {
@@ -54,6 +59,23 @@ public class GameService {
             GameData newGame = new GameData(request.gameID(), game.whiteUsername(), user, game.gameName(), game.game());
             gameDAO.updateGame(request.gameID(), newGame);
         }
+    }
+
+    public void connect(String authToken, int gameID, Session session) throws Exception {
+        AuthData auth = authDAO.getAuth(authToken);
+        String username = auth.username();
+        GameData gameData = gameDAO.getGame(gameID);
+        String message;
+        if (username.equals(gameData.whiteUsername())) {
+            message = String.format("%s joined the game as White", username);
+        } else if (username.equals(gameData.blackUsername())) {
+            message = String.format("%s joined the game as Black", username);
+        } else {
+            message = String.format("%s joined the game as an observer", username);
+        }
+        NotificationMessage notification = new NotificationMessage(message);
+        connections.sendToClient(gameID, session, notification);
+        connections.broadcast(gameID, session, notification);
     }
 
     private boolean isBadJoinRequest(JoinGameRequest request) throws Exception {

@@ -8,6 +8,7 @@ import io.javalin.*;
 import io.javalin.http.Context;
 import dataaccess.*;
 import model.*;
+import server.websocket.ConnectionManager;
 import server.websocket.WebsocketHandler;
 import service.*;
 
@@ -22,12 +23,15 @@ public class Server {
     private final AuthDAO authDAO = new SQLAuthDAO();
     private final ClearService clearService = new ClearService(userDAO, gameDAO, authDAO);
     private final UserService userService = new UserService(userDAO, authDAO);
-    private final GameService gameService = new GameService(gameDAO, authDAO);
+    private final GameService gameService;
     private final Gson gson = new Gson();
     private final WebsocketHandler websocketHandler;
+    private final ConnectionManager connections;
 
     public Server() {
-        websocketHandler = new WebsocketHandler();
+        connections = new ConnectionManager();
+        gameService = new GameService(gameDAO, authDAO, connections);
+        websocketHandler = new WebsocketHandler(connections, gameService);
         javalin = Javalin.create(config -> config.staticFiles.add("web"));
 
         // Register your endpoints and exception handlers here.
