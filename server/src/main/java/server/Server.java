@@ -24,9 +24,10 @@ public class Server {
     private final UserService userService = new UserService(userDAO, authDAO);
     private final GameService gameService = new GameService(gameDAO, authDAO);
     private final Gson gson = new Gson();
-    private final WebsocketHandler websocketHandler = new WebsocketHandler();
+    private final WebsocketHandler websocketHandler;
 
     public Server() {
+        websocketHandler = new WebsocketHandler();
         javalin = Javalin.create(config -> config.staticFiles.add("web"));
 
         // Register your endpoints and exception handlers here.
