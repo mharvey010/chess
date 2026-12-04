@@ -1,10 +1,13 @@
 package client;
 
+import client.websocket.ServerMessageObserver;
 import model.*;
+import websocket.messages.*;
+
 import java.util.Collection;
 import static model.EvalResponse.ResultType.*;
 
-public class ChessClient {
+public class ChessClient implements ServerMessageObserver {
 
     private final ServerFacade server;
     private String authToken = null;
@@ -121,6 +124,11 @@ public class ChessClient {
             }
         }
         throw new Exception("Game not found");
+    }
+
+    @Override
+    public void notify(ServerMessage message) {
+
     }
 
     public EvalResponse help() {
