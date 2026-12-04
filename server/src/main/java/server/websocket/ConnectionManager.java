@@ -10,39 +10,34 @@ import java.util.concurrent.ConcurrentHashMap;
 import com.google.gson.Gson;
 
 public class ConnectionManager {
-    public final ConcurrentHashMap<Integer, HashSet<Session>> connections = new ConcurrentHashMap<>();
+    public final ConcurrentHashMap<Integer, HashSet<Connection>> connections = new ConcurrentHashMap<>();
 
-    public void add(Integer gameID, Session session) {
-        connections.computeIfAbsent(gameID, k -> new HashSet<>()).add(session);
+    public void add(String authToken, Integer gameID, Session session) {
+        Connection connection = new Connection(session, authToken);
+        connections.computeIfAbsent(gameID, k -> new HashSet<>()).add(connection);
     }
 
-    public void remove(Integer gameID, Session session) {
+    public void remove(String authToken, Integer gameID) {
         var playerConnections = connections.get(gameID);
         if (playerConnections != null) {
-            playerConnections.removeIf(conn -> conn.equals(session));
+            playerConnections.removeIf(conn -> conn.authToken().equals(authToken));
         }
     }
 
-    public void broadcast(Integer gameID, Session excludeSession, ServerMessage message) throws IOException {
+    public void broadcast(String excludeAuthToken, Integer gameID, ServerMessage message) throws IOException {
         var playerConnections = connections.get(gameID);
-        for (var session : playerConnections) {
-            if (session.isOpen()) {
-                if (!session.equals(excludeSession)) {
-                    session.getRemote().sendString(new Gson().toJson(message));
+        for (var connection : playerConnections) {
+            if (connection.isOpen()) {
+                if (!connection.authToken().equals(excludeAuthToken)) {
+                    connection.send(new Gson().toJson(message));
                 }
             }
         }
     }
 
-    public void sendToClient(Integer gameID, Session clientSession, ServerMessage message) throws IOException {
-        var playerConnections = connections.get(gameID);
-        for (var session : playerConnections) {
-            if (session.isOpen()) {
-                if (!session.equals(clientSession)) {
-                    session.getRemote().sendString(new Gson().toJson(message));
-                    break;
-                }
-            }
+    public void sendToClient(Session session, ServerMessage message) throws IOException {
+        if (session.isOpen()) {
+            session.getRemote().sendString(new Gson().toJson(message));
         }
     }
 }

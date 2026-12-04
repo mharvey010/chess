@@ -3,6 +3,7 @@ package service;
 import dataaccess.*;
 import model.*;
 import server.websocket.ConnectionManager;
+import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
 import org.eclipse.jetty.websocket.api.Session;
 
@@ -65,6 +66,7 @@ public class GameService {
         AuthData auth = authDAO.getAuth(authToken);
         String username = auth.username();
         GameData gameData = gameDAO.getGame(gameID);
+        connections.add(authToken, gameID, session);
         String message;
         if (username.equals(gameData.whiteUsername())) {
             message = String.format("%s joined the game as White", username);
@@ -74,8 +76,9 @@ public class GameService {
             message = String.format("%s joined the game as an observer", username);
         }
         NotificationMessage notification = new NotificationMessage(message);
-        connections.sendToClient(gameID, session, notification);
-        connections.broadcast(gameID, session, notification);
+        LoadGameMessage loadNotification = new LoadGameMessage(gameData.game());
+        connections.sendToClient(session, loadNotification);
+        connections.broadcast(authToken, gameID, notification);
     }
 
     private boolean isBadJoinRequest(JoinGameRequest request) throws Exception {

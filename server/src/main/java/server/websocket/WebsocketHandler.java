@@ -33,7 +33,6 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         UserGameCommand command = new Gson().fromJson(ctx.message(), UserGameCommand.class);
         switch (command.getCommandType()) {
             case CONNECT -> service.connect(command.getAuthToken(), command.getGameID(), ctx.session);
-//            case CONNECT -> connect(command.getGameID(), ctx.session);
 //            case MAKE_MOVE -> ;
 //            case LEAVE -> ;
 //            case RESIGN -> ;
