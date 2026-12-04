@@ -1,7 +1,12 @@
 package service;
 
+import chess.ChessGame;
+import chess.ChessMove;
+import chess.ChessPiece;
+import chess.InvalidMoveException;
 import dataaccess.*;
 import model.*;
+import static chess.ChessGame.TeamColor.*;
 import static model.GameStatus.*;
 import server.websocket.ConnectionManager;
 import websocket.messages.LoadGameMessage;
@@ -100,13 +105,13 @@ public class GameService {
         AuthData auth = authDAO.getAuth(authToken);
         if (game.gameStatus().equals(ACTIVE)) {
             if (auth.username().equals(game.blackUsername())) {
-                GameData newGame = new GameData(
+                GameData updatedGame = new GameData(
                         gameID, game.whiteUsername(), null, game.gameName(), game.game(), game.gameStatus());
-                gameDAO.updateGame(gameID, newGame);
+                gameDAO.updateGame(gameID, updatedGame);
             } else if (auth.username().equals(game.whiteUsername())) {
-                GameData newGame = new GameData(
+                GameData updatedGame = new GameData(
                         gameID, null, game.blackUsername(), game.gameName(), game.game(), game.gameStatus());
-                gameDAO.updateGame(gameID, newGame);
+                gameDAO.updateGame(gameID, updatedGame);
             }
         }
         String message = String.format("%s left the game.", auth.username());
@@ -118,18 +123,61 @@ public class GameService {
         GameData game = gameDAO.getGame(gameID);
         AuthData auth = authDAO.getAuth(authToken);
         String user = auth.username();
-        if (!user.equals(game.whiteUsername()) && !user.equals(game.blackUsername())) {
-            throw new Exception("Error: Invalid command. You are not a player.");
-        }
-        if (game.gameStatus().equals(GAME_OVER)) {
-            throw new Exception("Error: Cannot resign. Game already over.");
-        }
-        GameData newGame = new GameData(
+        assertIsPlayer(user, game);
+        assertGameOver(game);
+        GameData updatedGame = new GameData(
                 gameID, game.whiteUsername(), game.blackUsername(), game.gameName(), game.game(), GAME_OVER);
-        gameDAO.updateGame(gameID, newGame);
+        gameDAO.updateGame(gameID, updatedGame);
         String message = String.format("%s resigned from the game.", auth.username());
         NotificationMessage notification = new NotificationMessage(message);
         connections.broadcast(null, gameID, notification);
+    }
+
+    public void makeMove(String authToken, int gameID, ChessMove move, Session session) throws Exception {
+        GameData gameData = gameDAO.getGame(gameID);
+        ChessGame game = gameData.game();
+        AuthData auth = authDAO.getAuth(authToken);
+        if (auth == null) {
+            throw new Exception("Error: Unauthorized");
+        }
+        String user = auth.username();
+        assertGameOver(gameData);
+        assertIsPlayer(user, gameData);
+        ChessPiece piece = game.getBoard().getPiece(move.getStartPosition());
+        if (piece == null) {
+            throw new Exception("Error: No piece to move at that spot.");
+        }
+        ChessGame.TeamColor color = Objects.equals(user, gameData.whiteUsername()) ? WHITE : BLACK;
+        if (piece.getTeamColor() != color) {
+            throw new Exception("Error: Cannot make move. Not your piece.");
+        }
+        try {
+            game.makeMove(move);
+        } catch (InvalidMoveException e) {
+            throw new Exception("Error: Invalid move");
+        }
+        connections.broadcast(null, gameID, new LoadGameMessage(game));
+        String message = String.format("%s moved from.", user);
+        connections.broadcast(authToken, gameID, new NotificationMessage(message));
+
+        GameData updatedGame = new GameData(gameID, gameData.whiteUsername(), gameData.blackUsername(),
+                gameData.gameName(), game, gameData.gameStatus());
+        GameData finishedGame = new GameData(gameID, gameData.whiteUsername(), gameData.blackUsername(),
+                gameData.gameName(), game, GAME_OVER);
+        if (game.isInCheckmate(game.getTeamTurn())) {
+            updatedGame = finishedGame;
+            String notification = String.format("%s is in Checkmate. Game Over!", user);
+            connections.broadcast(null, gameID, new NotificationMessage(notification));
+        } else if (game.isInStalemate(game.getTeamTurn())) {
+            updatedGame = finishedGame;
+            String notification = String.format("%s is in Stalemate. Game Over!", user);
+            connections.broadcast(null, gameID, new NotificationMessage(notification));
+        } else if (game.isInCheck(game.getTeamTurn())) {
+            String notification = String.format("%s is in Check!", user);
+            connections.broadcast(null, gameID, new NotificationMessage(notification));
+        }
+        gameDAO.updateGame(gameID, updatedGame);
+
     }
 
     private boolean isBadJoinRequest(JoinGameRequest request) throws Exception {
@@ -138,5 +186,17 @@ public class GameService {
                 gameDAO.getGame(request.gameID()) == null || !(
                 Objects.equals(request.playerColor(), "WHITE") ||
                 Objects.equals(request.playerColor(), "BLACK"));
+    }
+
+    private void assertIsPlayer(String user, GameData game) throws Exception {
+        if (!user.equals(game.whiteUsername()) && !user.equals(game.blackUsername())) {
+            throw new Exception("Error: Invalid command. You are not a player.");
+        }
+    }
+
+    private void assertGameOver(GameData game) throws Exception {
+        if (game.gameStatus().equals(GAME_OVER)) {
+            throw new Exception("Error: Invalid command. Game already over.");
+        }
     }
 }

@@ -1,8 +1,9 @@
 package server.websocket;
 
+import chess.ChessMove;
 import com.google.gson.Gson;
 import service.GameService;
-import websocket.commands.UserGameCommand;
+import websocket.commands.*;
 import io.javalin.websocket.WsCloseContext;
 import io.javalin.websocket.WsCloseHandler;
 import io.javalin.websocket.WsConnectContext;
@@ -34,7 +35,11 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             UserGameCommand command = new Gson().fromJson(ctx.message(), UserGameCommand.class);
             switch (command.getCommandType()) {
                 case CONNECT -> service.connect(command.getAuthToken(), command.getGameID(), ctx.session);
-//                case MAKE_MOVE -> ;
+                case MAKE_MOVE -> {
+                    MakeMoveCommand moveCommand = new Gson().fromJson(ctx.message(), MakeMoveCommand.class);
+                    ChessMove move = moveCommand.getMove();
+                    service.makeMove(moveCommand.getAuthToken(), moveCommand.getGameID(), move, ctx.session);
+                }
                 case LEAVE -> service.leaveGame(command.getAuthToken(), command.getGameID(), ctx.session);
                 case RESIGN -> service.resign(command.getAuthToken(), command.getGameID());
             }
