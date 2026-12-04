@@ -36,7 +36,7 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                 case CONNECT -> service.connect(command.getAuthToken(), command.getGameID(), ctx.session);
 //                case MAKE_MOVE -> ;
                 case LEAVE -> service.leaveGame(command.getAuthToken(), command.getGameID(), ctx.session);
-//                case RESIGN -> service.resign(command.getAuthToken(), command.getGameID());
+                case RESIGN -> service.resign(command.getAuthToken(), command.getGameID());
             }
         } catch (Exception e) {
             connections.sendToClient(ctx.session, new ErrorMessage(e.getMessage()));

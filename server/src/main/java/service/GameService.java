@@ -114,6 +114,24 @@ public class GameService {
         connections.broadcast(null, gameID, notification);
     }
 
+    public void resign(String authToken, int gameID) throws Exception {
+        GameData game = gameDAO.getGame(gameID);
+        AuthData auth = authDAO.getAuth(authToken);
+        String user = auth.username();
+        if (!user.equals(game.whiteUsername()) && !user.equals(game.blackUsername())) {
+            throw new Exception("Error: Invalid command. You are not a player.");
+        }
+        if (game.gameStatus().equals(GAME_OVER)) {
+            throw new Exception("Error: Cannot resign. Game already over.");
+        }
+        GameData newGame = new GameData(
+                gameID, game.whiteUsername(), game.blackUsername(), game.gameName(), game.game(), GAME_OVER);
+        gameDAO.updateGame(gameID, newGame);
+        String message = String.format("%s resigned from the game.", auth.username());
+        NotificationMessage notification = new NotificationMessage(message);
+        connections.broadcast(null, gameID, notification);
+    }
+
     private boolean isBadJoinRequest(JoinGameRequest request) throws Exception {
         return request.playerColor() == null ||
                 request.gameID() == null ||
