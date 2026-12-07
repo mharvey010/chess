@@ -56,7 +56,7 @@ public class REPL implements ServerMessageObserver {
                     handleResponse(result);
                     Thread.sleep(100);
                 } else {
-                    System.out.print("Command or arguments invalid. Please enter a valid command.");
+                    System.out.println("Command or arguments invalid. Please enter a valid command.\n");
                 }
             } catch (Throwable e) {
                 var msg = e.toString();

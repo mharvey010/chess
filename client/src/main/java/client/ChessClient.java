@@ -124,10 +124,12 @@ public class ChessClient {
     private EvalResponse observe(String... params) throws Exception {
         assertLoggedIn();
         try {
-            GameData game = getGame(Integer.parseInt(params[0]));
+            ws = new WebsocketFacade(serverURL, observer);
+            int gameID = Integer.parseInt(params[0]);
+            ws.connectToGame(authToken, gameID);
+            currGame = getGame(gameID);
             userStatus = UserStatus.OBSERVER;
-            currGame = getGame(game.gameID());
-            return new EvalResponse(BOARD, game);
+            return new EvalResponse(BOARD, null);
         } catch (Exception ex) {
             return new EvalResponse(ERROR, ex.getMessage());
         }
