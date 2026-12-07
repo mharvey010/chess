@@ -1,17 +1,23 @@
 package client;
 
+import client.websocket.ServerMessageObserver;
 import model.*;
 import chess.*;
+
 import static chess.ChessGame.TeamColor.*;
-import static chess.ChessPiece.PieceType.*;
+
+import client.ChessClient.UserStatus;
+import websocket.messages.*;
+
 import java.util.Collection;
 import java.util.Arrays;
 import java.util.Objects;
 import java.util.Scanner;
+
 import static ui.EscapeSequences.*;
 import static model.EvalResponse.ResultType.*;
 
-public class REPL {
+public class REPL implements ServerMessageObserver {
     private final ChessClient client;
 
     public REPL(ChessClient client) {
@@ -25,9 +31,12 @@ public class REPL {
         Scanner scanner = new Scanner(System.in);
         EvalResponse result = new EvalResponse(SUCCESS, "");
         while (result.type() != QUIT) {
-            String loginStatus = client.getAuthToken() != null ?
-                    SET_TEXT_COLOR_BLUE + "[LOGGED IN] " :
-                    SET_TEXT_COLOR_YELLOW + "[LOGGED OUT] ";
+            String loginStatus;
+            switch (client.getUserStatus()){
+                case UserStatus.LOGGED_IN -> loginStatus = SET_TEXT_COLOR_BLUE + "[LOGGED IN] ";
+                case UserStatus.LOGGED_OUT -> loginStatus = SET_TEXT_COLOR_YELLOW + "[LOGGED OUT] ";
+                default -> loginStatus = SET_TEXT_COLOR_BLUE + "[IN-GAME] ";
+            }
             System.out.print("\n" + loginStatus + RESET_TEXT_COLOR + RESET_BG_COLOR + ">>> ");
             String line = scanner.nextLine();
             try {
@@ -35,9 +44,17 @@ public class REPL {
                 String cmd = tokens[0];
                 String[] params = Arrays.copyOfRange(tokens, 1, tokens.length);
                 if (validCommand(cmd, params)) {
+                    if (cmd.equals("resign")) {
+                        System.out.print("\n" + RESET_TEXT_COLOR + RESET_BG_COLOR + ">>> ");
+                        String response = scanner.nextLine();
+                        if (!response.equalsIgnoreCase("y")) {
+                            continue;
+                        }
+                    }
                     result = client.eval(new Command(cmd, params));
 //                    System.out.print(result.data());
                     handleResponse(result);
+                    Thread.sleep(100);
                 } else {
                     System.out.print("Command or arguments invalid. Please enter a valid command.");
                 }
@@ -54,7 +71,6 @@ public class REPL {
             case ERROR -> System.out.println(SET_TEXT_COLOR_RED + response.data());
             case SUCCESS -> System.out.println(SET_TEXT_COLOR_GREEN + response.data());
             case GAMES_LIST -> printGamesList((Collection<GameData>) response.data());
-            case BOARD -> printBoard((GameData) response.data());
         }
     }
 
@@ -76,8 +92,9 @@ public class REPL {
         ChessGame game = gameInfo.game();
         ChessBoard board = game.getBoard();
 
-        boolean isWhite = !Objects.equals(client.getUserRole(), "BLACK");
+        boolean isWhite = !Objects.equals(client.getUserStatus(), ChessClient.UserStatus.BLACK);
 
+        System.out.println();
         printHeader(isWhite);
         for (int i = 0; i < 8; i++) {
             int row = isWhite ? (7 - i) : i;
@@ -111,13 +128,31 @@ public class REPL {
         System.out.print("   ");
         for (int i = 0; i < 8; i++) {
             if (isWhite) {
-                System.out.print(" " + (char)('a' + i) + " ");
+                System.out.print(" " + (char) ('a' + i) + " ");
             } else {
-                System.out.print(" " + (char)('h' - i) + " ");
+                System.out.print(" " + (char) ('h' - i) + " ");
             }
         }
         System.out.print("   ");
         System.out.println(RESET_BG_COLOR);
+    }
+
+    @Override
+    public void notify(ServerMessage message) {
+        switch (message.getServerMessageType()) {
+            case LOAD_GAME -> {
+                LoadGameMessage loadGame = (LoadGameMessage) message;
+                printBoard(loadGame.getGame());
+            }
+            case ERROR -> {
+                ErrorMessage error = (ErrorMessage) message;
+                System.out.println(error.getErrorMessage());
+            }
+            case NOTIFICATION -> {
+                NotificationMessage notification = (NotificationMessage) message;
+                System.out.println(notification.getMessage());
+            }
+        }
     }
 
     private String pieceString(ChessPiece.PieceType type) {
@@ -133,10 +168,10 @@ public class REPL {
 
     private boolean validCommand(String cmd, String... params) {
         return switch (cmd) {
-            case "help", "quit", "logout", "list" -> params.length == 0;
+            case "help", "quit", "logout", "list", "redraw", "leave", "resign" -> params.length == 0;
             case "login" -> params.length == 2;
             case "register" -> params.length == 3;
-            case "create" -> params.length == 1;
+            case "create", "highlight" -> params.length == 1;
             case "join" -> params.length == 2 && isInteger(params[0]);
             case "observe" -> params.length == 1 && isInteger(params[0]);
             default -> false;

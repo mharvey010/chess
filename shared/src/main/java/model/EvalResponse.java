@@ -6,6 +6,6 @@ public record EvalResponse(ResultType type, Object data) {
         ERROR,
         GAMES_LIST,
         BOARD,
-        QUIT
+        QUIT,
     }
 }

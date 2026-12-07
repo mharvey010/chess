@@ -1,22 +1,39 @@
 package client;
 
 import client.websocket.ServerMessageObserver;
+import client.websocket.WebsocketFacade;
 import model.*;
 import websocket.messages.*;
 
 import java.util.Collection;
 import static model.EvalResponse.ResultType.*;
 
-public class ChessClient implements ServerMessageObserver {
+public class ChessClient {
 
+    private final String serverURL;
     private final ServerFacade server;
+    private WebsocketFacade ws;
+    private ServerMessageObserver observer;
     private String authToken = null;
     private String username = null;
     private GameData currGame;
-    private String userRole;
+    private UserStatus userStatus = UserStatus.LOGGED_OUT;
 
-    public ChessClient(ServerFacade facade) {
+    public ChessClient(ServerFacade facade, String url) {
         server = facade;
+        serverURL = url;
+    }
+
+    public void setObserver(ServerMessageObserver observer) {
+        this.observer = observer;
+    }
+
+    public enum UserStatus {
+        LOGGED_OUT,
+        LOGGED_IN,
+        WHITE,
+        BLACK,
+        OBSERVER
     }
 
     public EvalResponse eval(Command command) {
@@ -29,6 +46,7 @@ public class ChessClient implements ServerMessageObserver {
                 case "join" -> joinGame(command.params());
                 case "observe" -> observe(command.params());
                 case "logout" -> logout();
+                case "resign" -> resign();
                 case "quit" -> new EvalResponse(QUIT, "quit");
                 case "help" -> help();
                 default -> new EvalResponse(ERROR, "Unknown command. Please enter a valid command.");
@@ -44,6 +62,7 @@ public class ChessClient implements ServerMessageObserver {
             AuthData auth = server.register(user);
             authToken = auth.authToken();
             username = auth.username();
+            userStatus = UserStatus.LOGGED_IN;
             return new EvalResponse(SUCCESS, String.format("You registered as %s.", username));
         } catch (Exception ex) {
             return new EvalResponse(ERROR, ex.getMessage());
@@ -56,6 +75,7 @@ public class ChessClient implements ServerMessageObserver {
             AuthData auth = server.login(user);
             authToken = auth.authToken();
             username = auth.username();
+            userStatus = UserStatus.LOGGED_IN;
             return new EvalResponse(SUCCESS, String.format("You are logged in as %s.", username));
         } catch (Exception ex) {
             return new EvalResponse(ERROR, ex.getMessage());
@@ -68,6 +88,7 @@ public class ChessClient implements ServerMessageObserver {
             server.logout(authToken);
             authToken = null;
             username = null;
+            userStatus = UserStatus.LOGGED_OUT;
             return new EvalResponse(SUCCESS, "Logging out...");
         } catch (Exception ex) {
             return new EvalResponse(ERROR, ex.getMessage());
@@ -87,10 +108,14 @@ public class ChessClient implements ServerMessageObserver {
     private EvalResponse joinGame(String... params) throws Exception {
         assertLoggedIn();
         try {
-            server.joinGame(authToken, new JoinGameRequest(params[1].toUpperCase(), Integer.parseInt(params[0])));
-            currGame = getGame(Integer.parseInt(params[0]));
-            userRole = params[1].toUpperCase();
-            return new EvalResponse(BOARD, currGame);
+            ws = new WebsocketFacade(serverURL, observer);
+            int gameID = Integer.parseInt(params[0]);
+            server.joinGame(authToken, new JoinGameRequest(params[1].toUpperCase(), gameID));
+            ws.connectToGame(authToken, gameID);
+            currGame = getGame(gameID);
+            String teamColor = params[1].toUpperCase();
+            userStatus = teamColor.equals("WHITE") ? UserStatus.WHITE : UserStatus.BLACK;
+            return new EvalResponse(BOARD, null);
         } catch (Exception ex) {
             return new EvalResponse(ERROR, ex.getMessage());
         }
@@ -100,7 +125,8 @@ public class ChessClient implements ServerMessageObserver {
         assertLoggedIn();
         try {
             GameData game = getGame(Integer.parseInt(params[0]));
-            userRole = "OBSERVER";
+            userStatus = UserStatus.OBSERVER;
+            currGame = getGame(game.gameID());
             return new EvalResponse(BOARD, game);
         } catch (Exception ex) {
             return new EvalResponse(ERROR, ex.getMessage());
@@ -117,6 +143,16 @@ public class ChessClient implements ServerMessageObserver {
         }
     }
 
+    private EvalResponse resign() throws Exception {
+        assertLoggedIn();
+        try {
+            ws.resign(authToken, currGame.gameID());
+            return new EvalResponse(BOARD, null);
+        } catch (Exception ex) {
+            return new EvalResponse(ERROR, ex.getMessage());
+        }
+    }
+
     private GameData getGame(int id) throws Exception {
         for (GameData game : server.listGames(authToken)) {
             if (game.gameID() == id) {
@@ -126,35 +162,44 @@ public class ChessClient implements ServerMessageObserver {
         throw new Exception("Game not found");
     }
 
-    @Override
-    public void notify(ServerMessage message) {
-
-    }
-
     public EvalResponse help() {
-        if (authToken == null) {
-            return new EvalResponse(SUCCESS, """
+        return switch (userStatus) {
+            case LOGGED_OUT -> new EvalResponse(SUCCESS, """
                     
                     - register <USERNAME> <PASSWORD> <EMAIL>
                     - login <USERNAME> <PASSWORD>
                     - quit
                     - help
                     """);
-        }
-        return new EvalResponse(SUCCESS, """
-                
-                - create <NAME>
-                - list
-                - join <ID> [WHITE|BLACK]
-                - observe <ID>
-                - logout
-                - quit
-                - help
-                """);
+            case LOGGED_IN -> new EvalResponse(SUCCESS, """
+                    
+                    - create <NAME>
+                    - list
+                    - join <ID> [WHITE|BLACK]
+                    - observe <ID>
+                    - logout
+                    - quit
+                    - help
+                    """);
+            case WHITE, BLACK -> new EvalResponse(SUCCESS, """
+                    
+                    - redraw (redraws the chess board)
+                    - leave (leaves the current game)
+                    - move <piece position> <position to move to>
+                    - resign (!!you will forfeit and end the game!!)
+                    - highlight <position of piece> (highlights all legal moves for desired piece)
+                    - help
+                    """);
+            case OBSERVER -> new EvalResponse(SUCCESS, """
+                    
+                    - leave (leaves the current game)
+                    - help
+                    """);
+        };
     }
 
     private void assertLoggedIn() throws Exception {
-        if (authToken == null) {
+        if (userStatus == UserStatus.LOGGED_OUT) {
             throw new Exception("You need to sign in");
         }
     }
@@ -167,7 +212,7 @@ public class ChessClient implements ServerMessageObserver {
         return username;
     }
 
-    public String getUserRole() {
-        return userRole;
+    public UserStatus getUserStatus() {
+        return userStatus;
     }
 }

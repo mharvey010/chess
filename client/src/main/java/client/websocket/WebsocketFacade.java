@@ -2,7 +2,10 @@ package client.websocket;
 
 import com.google.gson.Gson;
 import jakarta.websocket.*;
+import websocket.commands.*;
 import websocket.messages.*;
+
+import static websocket.commands.UserGameCommand.CommandType.*;
 
 import java.io.IOException;
 import java.net.URI;
@@ -44,7 +47,16 @@ public class WebsocketFacade extends Endpoint {
         }
     }
 
-    //Endpoint requires this method, but you don't have to do anything
+    public void connectToGame(String authToken, int gameID) throws Exception {
+        UserGameCommand command = new UserGameCommand(CONNECT, authToken, gameID);
+        session.getBasicRemote().sendText(new Gson().toJson(command));
+    }
+
+    public void resign(String authToken, int gameID) throws Exception {
+        UserGameCommand command = new UserGameCommand(RESIGN, authToken, gameID);
+        session.getBasicRemote().sendText(new Gson().toJson(command));
+    }
+
     @Override
     public void onOpen(Session session, EndpointConfig endpointConfig) {
     }

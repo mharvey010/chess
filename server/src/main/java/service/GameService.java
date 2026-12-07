@@ -94,7 +94,7 @@ public class GameService {
             message = String.format("%s joined the game as an observer", username);
         }
         NotificationMessage notification = new NotificationMessage(message);
-        LoadGameMessage loadNotification = new LoadGameMessage(gameData.game());
+        LoadGameMessage loadNotification = new LoadGameMessage(gameData);
         connections.sendToClient(session, loadNotification);
         connections.broadcast(authToken, gameID, notification);
     }
@@ -156,7 +156,7 @@ public class GameService {
         } catch (InvalidMoveException e) {
             throw new Exception("Error: Invalid move");
         }
-        connections.broadcast(null, gameID, new LoadGameMessage(game));
+        connections.broadcast(null, gameID, new LoadGameMessage(gameData));
         String message = String.format("%s moved from.", user);
         connections.broadcast(authToken, gameID, new NotificationMessage(message));
 
