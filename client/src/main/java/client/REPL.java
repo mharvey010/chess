@@ -121,6 +121,7 @@ public class REPL implements ServerMessageObserver {
             System.out.println(RESET_BG_COLOR);
         }
         printHeader(isWhite);
+        System.out.print(RESET_TEXT_COLOR);
     }
 
     private void printHeader(boolean isWhite) {
@@ -171,6 +172,7 @@ public class REPL implements ServerMessageObserver {
             case "help", "quit", "logout", "list", "redraw", "leave", "resign" -> params.length == 0;
             case "login" -> params.length == 2;
             case "register" -> params.length == 3;
+            case "move" -> params.length == 2 || params.length == 3;
             case "create", "highlight" -> params.length == 1;
             case "join" -> params.length == 2 && isInteger(params[0]);
             case "observe" -> params.length == 1 && isInteger(params[0]);

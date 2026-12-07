@@ -57,6 +57,11 @@ public class WebsocketFacade extends Endpoint {
         session.getBasicRemote().sendText(new Gson().toJson(command));
     }
 
+    public void leave(String authToken, int gameID) throws Exception {
+        UserGameCommand command = new UserGameCommand(LEAVE, authToken, gameID);
+        session.getBasicRemote().sendText(new Gson().toJson(command));
+    }
+
     @Override
     public void onOpen(Session session, EndpointConfig endpointConfig) {
     }

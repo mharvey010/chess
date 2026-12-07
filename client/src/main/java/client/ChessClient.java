@@ -47,6 +47,7 @@ public class ChessClient {
                 case "observe" -> observe(command.params());
                 case "logout" -> logout();
                 case "resign" -> resign();
+                case "leave" -> leave();
                 case "quit" -> new EvalResponse(QUIT, "quit");
                 case "help" -> help();
                 default -> new EvalResponse(ERROR, "Unknown command. Please enter a valid command.");
@@ -146,9 +147,20 @@ public class ChessClient {
     }
 
     private EvalResponse resign() throws Exception {
-        assertLoggedIn();
+        assertInGame();
         try {
             ws.resign(authToken, currGame.gameID());
+            return new EvalResponse(BOARD, null);
+        } catch (Exception ex) {
+            return new EvalResponse(ERROR, ex.getMessage());
+        }
+    }
+
+    private EvalResponse leave() throws Exception {
+        assertInGame();
+        try {
+            ws.leave(authToken, currGame.gameID());
+            userStatus = UserStatus.LOGGED_IN;
             return new EvalResponse(BOARD, null);
         } catch (Exception ex) {
             return new EvalResponse(ERROR, ex.getMessage());
@@ -203,6 +215,12 @@ public class ChessClient {
     private void assertLoggedIn() throws Exception {
         if (userStatus == UserStatus.LOGGED_OUT) {
             throw new Exception("You need to sign in");
+        }
+    }
+
+    private void assertInGame() throws Exception {
+        if (userStatus == UserStatus.LOGGED_OUT || userStatus == UserStatus.LOGGED_IN) {
+            throw new Exception("You need to be in game");
         }
     }
 
