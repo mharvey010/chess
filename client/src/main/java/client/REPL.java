@@ -46,7 +46,14 @@ public class REPL implements ServerMessageObserver {
                         }
                     }
                     if (cmd.equals("redraw")) {
-                        printBoard(client.getCurrGame());
+                        printBoard(client.getCurrGame(), null);
+                        continue;
+                    }
+                    if (cmd.equals("highlight")) {
+                        int col = params[0].charAt(0) - 'a' + 1;
+                        int row = Character.getNumericValue(params[0].charAt(1));
+                        GameData gameData = client.getCurrGame();
+                        printBoard(gameData, gameData.game().validMoves(new ChessPosition(row, col)));
                         continue;
                     }
                     result = client.eval(new Command(cmd, params));
@@ -96,7 +103,7 @@ public class REPL implements ServerMessageObserver {
         }
     }
 
-    private void printBoard(GameData gameInfo) {
+    private void printBoard(GameData gameInfo, Collection<ChessMove> validMoves) {
         ChessGame game = gameInfo.game();
         ChessBoard board = game.getBoard();
 
@@ -120,7 +127,12 @@ public class REPL implements ServerMessageObserver {
                     pieceType = pieceString(piece.getPieceType());
                     System.out.print(pieceColor);
                 }
-                String squareColor = (row + col) % 2 == 1 ? SET_BG_COLOR_LIGHT_GREY : SET_BG_COLOR_BLACK;
+                String squareColor;
+                if (validMoves != null && isMoveInList(pos, validMoves)) {
+                    squareColor = SET_BG_COLOR_YELLOW;
+                } else {
+                    squareColor = (row + col) % 2 == 1 ? SET_BG_COLOR_LIGHT_GREY : SET_BG_COLOR_BLACK;
+                }
                 System.out.print(squareColor);
                 System.out.print(" " + pieceType + " ");
             }
@@ -130,6 +142,13 @@ public class REPL implements ServerMessageObserver {
         }
         printHeader(isWhite);
         System.out.print(RESET_TEXT_COLOR);
+    }
+
+    private boolean isMoveInList(ChessPosition pos, Collection<ChessMove> moves) {
+        for (ChessMove move : moves) {
+            if (move.getEndPosition().equals(pos)) return true;
+        }
+        return false;
     }
 
     private void printHeader(boolean isWhite) {
@@ -153,7 +172,7 @@ public class REPL implements ServerMessageObserver {
             case LOAD_GAME -> {
                 LoadGameMessage loadGame = (LoadGameMessage) message;
                 client.setCurrGame(loadGame.getGame());
-                printBoard(loadGame.getGame());
+                printBoard(loadGame.getGame(), null);
             }
             case ERROR -> {
                 ErrorMessage error = (ErrorMessage) message;

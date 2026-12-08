@@ -53,6 +53,9 @@ public class ChessGame {
     public Collection<ChessMove> validMoves(ChessPosition startPosition) {
         Collection<ChessMove> allValidMoves = new ArrayList<>();
         ChessPiece piece = board.getPiece(startPosition);
+        if (piece == null) {
+            return allValidMoves;
+        }
         Collection<ChessMove> allMoves = piece.pieceMoves(board, startPosition);
         for (ChessMove move : allMoves) {
             ChessPiece startPiece = board.getPiece(move.getStartPosition());

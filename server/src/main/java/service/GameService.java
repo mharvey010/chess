@@ -6,7 +6,6 @@ import chess.ChessPiece;
 import chess.InvalidMoveException;
 import dataaccess.*;
 import model.*;
-import static chess.ChessGame.TeamColor.*;
 import static model.GameStatus.*;
 import server.websocket.ConnectionManager;
 import utils.CoordinateTranslator;

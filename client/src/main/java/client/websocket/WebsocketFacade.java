@@ -26,25 +26,27 @@ public class WebsocketFacade extends Endpoint {
             WebSocketContainer container = ContainerProvider.getWebSocketContainer();
             this.session = container.connectToServer(this, socketURI);
 
-            this.session.addMessageHandler(String.class, message -> {
-                ServerMessage serverMessage = new Gson().fromJson(message, ServerMessage.class);
-                switch (serverMessage.getServerMessageType()) {
-                    case LOAD_GAME -> {
-                        LoadGameMessage loadMessage = new Gson().fromJson(message, LoadGameMessage.class);
-                        observer.notify(loadMessage);
-                    }
-                    case ERROR -> {
-                        ErrorMessage errorMessage = new Gson().fromJson(message, ErrorMessage.class);
-                        observer.notify(errorMessage);
-                    }
-                    case NOTIFICATION -> {
-                        NotificationMessage notificationMessage = new Gson().fromJson(message, NotificationMessage.class);
-                        observer.notify(notificationMessage);
-                    }
-                }
-            });
+            this.session.addMessageHandler(String.class, this::handleMessage);
         } catch (DeploymentException | IOException | URISyntaxException ex) {
             throw new Exception();
+        }
+    }
+
+    private void handleMessage(String message) {
+        ServerMessage serverMessage = new Gson().fromJson(message, ServerMessage.class);
+        switch (serverMessage.getServerMessageType()) {
+            case LOAD_GAME -> {
+                LoadGameMessage loadMessage = new Gson().fromJson(message, LoadGameMessage.class);
+                observer.notify(loadMessage);
+            }
+            case ERROR -> {
+                ErrorMessage errorMessage = new Gson().fromJson(message, ErrorMessage.class);
+                observer.notify(errorMessage);
+            }
+            case NOTIFICATION -> {
+                NotificationMessage notificationMessage = new Gson().fromJson(message, NotificationMessage.class);
+                observer.notify(notificationMessage);
+            }
         }
     }
 
