@@ -31,13 +31,7 @@ public class REPL implements ServerMessageObserver {
         Scanner scanner = new Scanner(System.in);
         EvalResponse result = new EvalResponse(SUCCESS, "");
         while (result.type() != QUIT) {
-            String loginStatus;
-            switch (client.getUserStatus()){
-                case UserStatus.LOGGED_IN -> loginStatus = SET_TEXT_COLOR_BLUE + "[LOGGED IN] ";
-                case UserStatus.LOGGED_OUT -> loginStatus = SET_TEXT_COLOR_YELLOW + "[LOGGED OUT] ";
-                default -> loginStatus = SET_TEXT_COLOR_BLUE + "[IN-GAME] ";
-            }
-            System.out.print("\n" + loginStatus + RESET_TEXT_COLOR + RESET_BG_COLOR + ">>> ");
+            printPrompt();
             String line = scanner.nextLine();
             try {
                 String[] tokens = line.toLowerCase().split(" ");
@@ -45,11 +39,15 @@ public class REPL implements ServerMessageObserver {
                 String[] params = Arrays.copyOfRange(tokens, 1, tokens.length);
                 if (validCommand(cmd, params)) {
                     if (cmd.equals("resign")) {
-                        System.out.print("\n" + RESET_TEXT_COLOR + RESET_BG_COLOR + ">>> ");
+                        System.out.print("\n" + RESET_TEXT_COLOR + RESET_BG_COLOR + "Are you sure? [Y|N] >>> ");
                         String response = scanner.nextLine();
                         if (!response.equalsIgnoreCase("y")) {
                             continue;
                         }
+                    }
+                    if (cmd.equals("redraw")) {
+                        printBoard(client.getCurrGame());
+                        continue;
                     }
                     result = client.eval(new Command(cmd, params));
 //                    System.out.print(result.data());
@@ -64,6 +62,16 @@ public class REPL implements ServerMessageObserver {
             }
         }
         System.out.println();
+    }
+
+    private void printPrompt() {
+        String loginStatus;
+        switch (client.getUserStatus()){
+            case UserStatus.LOGGED_IN -> loginStatus = SET_TEXT_COLOR_BLUE + "[LOGGED IN] ";
+            case UserStatus.LOGGED_OUT -> loginStatus = SET_TEXT_COLOR_YELLOW + "[LOGGED OUT] ";
+            default -> loginStatus = SET_TEXT_COLOR_BLUE + "[IN-GAME] ";
+        }
+        System.out.print("\n" + loginStatus + RESET_TEXT_COLOR + RESET_BG_COLOR + ">>> ");
     }
 
     private void handleResponse(EvalResponse response) {
@@ -140,18 +148,22 @@ public class REPL implements ServerMessageObserver {
 
     @Override
     public void notify(ServerMessage message) {
+        System.out.println();
         switch (message.getServerMessageType()) {
             case LOAD_GAME -> {
                 LoadGameMessage loadGame = (LoadGameMessage) message;
+                client.setCurrGame(loadGame.getGame());
                 printBoard(loadGame.getGame());
             }
             case ERROR -> {
                 ErrorMessage error = (ErrorMessage) message;
                 System.out.println(error.getErrorMessage());
+                printPrompt();
             }
             case NOTIFICATION -> {
                 NotificationMessage notification = (NotificationMessage) message;
                 System.out.println(notification.getMessage());
+                printPrompt();
             }
         }
     }

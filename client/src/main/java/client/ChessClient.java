@@ -4,7 +4,6 @@ import chess.ChessMove;
 import client.websocket.ServerMessageObserver;
 import client.websocket.WebsocketFacade;
 import model.*;
-import utils.CoordinateTranslator;
 import websocket.messages.*;
 import static utils.CoordinateTranslator.*;
 
@@ -154,6 +153,7 @@ public class ChessClient {
         assertInGame();
         try {
             ws.resign(authToken, currGame.gameID());
+//            currGame = getGame(currGame.gameID());
             return new EvalResponse(BOARD, null);
         } catch (Exception ex) {
             return new EvalResponse(ERROR, ex.getMessage());
@@ -165,6 +165,7 @@ public class ChessClient {
         try {
             ws.leave(authToken, currGame.gameID());
             userStatus = UserStatus.LOGGED_IN;
+//            currGame = getGame(currGame.gameID());
             return new EvalResponse(BOARD, null);
         } catch (Exception ex) {
             return new EvalResponse(ERROR, ex.getMessage());
@@ -183,6 +184,7 @@ public class ChessClient {
                 move = fromNotation(params[0], params[1], params[2]);
             }
             ws.makeMove(authToken, currGame.gameID(), move);
+//            currGame = getGame(currGame.gameID());
             return new EvalResponse(BOARD, null);
         } catch (Exception ex) {
             return new EvalResponse(ERROR, ex.getMessage());
@@ -256,5 +258,13 @@ public class ChessClient {
 
     public UserStatus getUserStatus() {
         return userStatus;
+    }
+
+    public GameData getCurrGame() {
+        return currGame;
+    }
+
+    public void setCurrGame(GameData game) {
+        currGame = game;
     }
 }

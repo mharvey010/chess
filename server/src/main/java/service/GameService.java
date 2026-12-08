@@ -147,15 +147,10 @@ public class GameService {
         if (piece == null) {
             throw new Exception("Error: No piece to move at that spot.");
         }
-//        ChessGame.TeamColor color = Objects.equals(user, gameData.whiteUsername()) ? WHITE : BLACK;
-//        if (piece.getTeamColor() != color) {
-//            throw new Exception("Error: Cannot make move. Not your piece.");
-//        }
         String authorizedPlayer = (piece.getTeamColor() == ChessGame.TeamColor.WHITE)
                 ? gameData.whiteUsername()
                 : gameData.blackUsername();
 
-// 3. Verify the requester is that person
         if (!user.equals(authorizedPlayer)) {
             throw new Exception("Error: You are not authorized to move this piece.");
         }
