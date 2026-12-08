@@ -146,7 +146,9 @@ public class REPL implements ServerMessageObserver {
 
     private boolean isMoveInList(ChessPosition pos, Collection<ChessMove> moves) {
         for (ChessMove move : moves) {
-            if (move.getEndPosition().equals(pos)) return true;
+            if (move.getEndPosition().equals(pos)) {
+                return true;
+            }
         }
         return false;
     }
