@@ -1,5 +1,6 @@
 package client.websocket;
 
+import chess.ChessMove;
 import com.google.gson.Gson;
 import jakarta.websocket.*;
 import websocket.commands.*;
@@ -59,6 +60,11 @@ public class WebsocketFacade extends Endpoint {
 
     public void leave(String authToken, int gameID) throws Exception {
         UserGameCommand command = new UserGameCommand(LEAVE, authToken, gameID);
+        session.getBasicRemote().sendText(new Gson().toJson(command));
+    }
+
+    public void makeMove(String authToken, int gameID, ChessMove move) throws Exception {
+        MakeMoveCommand command = new MakeMoveCommand(MAKE_MOVE, authToken, gameID, move);
         session.getBasicRemote().sendText(new Gson().toJson(command));
     }
 

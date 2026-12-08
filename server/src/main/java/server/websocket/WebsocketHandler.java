@@ -38,7 +38,7 @@ public class WebsocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                 case MAKE_MOVE -> {
                     MakeMoveCommand moveCommand = new Gson().fromJson(ctx.message(), MakeMoveCommand.class);
                     ChessMove move = moveCommand.getMove();
-                    service.makeMove(moveCommand.getAuthToken(), moveCommand.getGameID(), move, ctx.session);
+                    service.makeMove(moveCommand.getAuthToken(), moveCommand.getGameID(), move);
                 }
                 case LEAVE -> service.leaveGame(command.getAuthToken(), command.getGameID(), ctx.session);
                 case RESIGN -> service.resign(command.getAuthToken(), command.getGameID());

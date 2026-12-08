@@ -133,7 +133,7 @@ public class GameService {
         connections.broadcast(null, gameID, notification);
     }
 
-    public void makeMove(String authToken, int gameID, ChessMove move, Session session) throws Exception {
+    public void makeMove(String authToken, int gameID, ChessMove move) throws Exception {
         GameData gameData = gameDAO.getGame(gameID);
         ChessGame game = gameData.game();
         AuthData auth = authDAO.getAuth(authToken);
@@ -147,14 +147,22 @@ public class GameService {
         if (piece == null) {
             throw new Exception("Error: No piece to move at that spot.");
         }
-        ChessGame.TeamColor color = Objects.equals(user, gameData.whiteUsername()) ? WHITE : BLACK;
-        if (piece.getTeamColor() != color) {
-            throw new Exception("Error: Cannot make move. Not your piece.");
+//        ChessGame.TeamColor color = Objects.equals(user, gameData.whiteUsername()) ? WHITE : BLACK;
+//        if (piece.getTeamColor() != color) {
+//            throw new Exception("Error: Cannot make move. Not your piece.");
+//        }
+        String authorizedPlayer = (piece.getTeamColor() == ChessGame.TeamColor.WHITE)
+                ? gameData.whiteUsername()
+                : gameData.blackUsername();
+
+// 3. Verify the requester is that person
+        if (!user.equals(authorizedPlayer)) {
+            throw new Exception("Error: You are not authorized to move this piece.");
         }
         try {
             game.makeMove(move);
         } catch (InvalidMoveException e) {
-            throw new Exception("Error: Invalid move");
+            throw new Exception("Error: Not your turn");
         }
         connections.broadcast(null, gameID, new LoadGameMessage(gameData));
         String message = String.format("%s moved from.", user);

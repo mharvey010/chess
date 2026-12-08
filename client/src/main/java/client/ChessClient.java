@@ -1,9 +1,12 @@
 package client;
 
+import chess.ChessMove;
 import client.websocket.ServerMessageObserver;
 import client.websocket.WebsocketFacade;
 import model.*;
+import utils.CoordinateTranslator;
 import websocket.messages.*;
+import static utils.CoordinateTranslator.*;
 
 import java.util.Collection;
 import static model.EvalResponse.ResultType.*;
@@ -45,6 +48,7 @@ public class ChessClient {
                 case "list" -> listGames();
                 case "join" -> joinGame(command.params());
                 case "observe" -> observe(command.params());
+                case "move" -> makeMove(command.params());
                 case "logout" -> logout();
                 case "resign" -> resign();
                 case "leave" -> leave();
@@ -161,6 +165,24 @@ public class ChessClient {
         try {
             ws.leave(authToken, currGame.gameID());
             userStatus = UserStatus.LOGGED_IN;
+            return new EvalResponse(BOARD, null);
+        } catch (Exception ex) {
+            return new EvalResponse(ERROR, ex.getMessage());
+        }
+    }
+
+    private EvalResponse makeMove(String... params) throws Exception {
+        assertInGame();
+        try {
+            assertValidNotation(params[0]);
+            assertValidNotation(params[1]);
+            ChessMove move;
+            if (params.length < 3) {
+                move = fromNotation(params[0], params[1], null);
+            } else {
+                move = fromNotation(params[0], params[1], params[2]);
+            }
+            ws.makeMove(authToken, currGame.gameID(), move);
             return new EvalResponse(BOARD, null);
         } catch (Exception ex) {
             return new EvalResponse(ERROR, ex.getMessage());
