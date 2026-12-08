@@ -116,10 +116,10 @@ public class ChessClient {
             ws = new WebsocketFacade(serverURL, observer);
             int gameID = Integer.parseInt(params[0]);
             server.joinGame(authToken, new JoinGameRequest(params[1].toUpperCase(), gameID));
-            ws.connectToGame(authToken, gameID);
-            currGame = getGame(gameID);
             String teamColor = params[1].toUpperCase();
             userStatus = teamColor.equals("WHITE") ? UserStatus.WHITE : UserStatus.BLACK;
+            ws.connectToGame(authToken, gameID);
+            currGame = getGame(gameID);
             return new EvalResponse(BOARD, null);
         } catch (Exception ex) {
             return new EvalResponse(ERROR, ex.getMessage());
