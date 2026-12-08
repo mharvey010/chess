@@ -37,32 +37,31 @@ public class REPL implements ServerMessageObserver {
                 String[] tokens = line.toLowerCase().split(" ");
                 String cmd = tokens[0];
                 String[] params = Arrays.copyOfRange(tokens, 1, tokens.length);
-                if (validCommand(cmd, params)) {
-                    if (cmd.equals("resign")) {
-                        System.out.print("\n" + RESET_TEXT_COLOR + RESET_BG_COLOR + "Are you sure? [Y|N] >>> ");
-                        String response = scanner.nextLine();
-                        if (!response.equalsIgnoreCase("y")) {
-                            continue;
-                        }
-                    }
-                    if (cmd.equals("redraw")) {
-                        printBoard(client.getCurrGame(), null);
-                        continue;
-                    }
-                    if (cmd.equals("highlight")) {
-                        int col = params[0].charAt(0) - 'a' + 1;
-                        int row = Character.getNumericValue(params[0].charAt(1));
-                        GameData gameData = client.getCurrGame();
-                        printBoard(gameData, gameData.game().validMoves(new ChessPosition(row, col)));
-                        continue;
-                    }
-                    result = client.eval(new Command(cmd, params));
-//                    System.out.print(result.data());
-                    handleResponse(result);
-                    Thread.sleep(100);
-                } else {
+                if (!validCommand(cmd, params)) {
                     System.out.println("Command or arguments invalid. Please enter a valid command.\n");
+                    continue;
                 }
+                if (cmd.equals("resign")) {
+                    System.out.print("\n" + RESET_TEXT_COLOR + RESET_BG_COLOR + "Are you sure? [Y|N] >>> ");
+                    String response = scanner.nextLine();
+                    if (!response.equalsIgnoreCase("y")) {
+                        continue;
+                    }
+                }
+                if (cmd.equals("redraw")) {
+                    printBoard(client.getCurrGame(), null);
+                    continue;
+                }
+                if (cmd.equals("highlight")) {
+                    int col = params[0].charAt(0) - 'a' + 1;
+                    int row = Character.getNumericValue(params[0].charAt(1));
+                    GameData gameData = client.getCurrGame();
+                    printBoard(gameData, gameData.game().validMoves(new ChessPosition(row, col)));
+                    continue;
+                }
+                result = client.eval(new Command(cmd, params));
+                handleResponse(result);
+                Thread.sleep(100);
             } catch (Throwable e) {
                 var msg = e.toString();
                 System.out.print(msg);
