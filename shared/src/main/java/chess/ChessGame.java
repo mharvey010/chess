@@ -75,13 +75,17 @@ public class ChessGame {
     public void makeMove(ChessMove move) throws InvalidMoveException {
         ChessPiece piece = board.getPiece(move.getStartPosition());
         if (piece == null) {
-            throw new InvalidMoveException();
+            throw new InvalidMoveException("Error: No piece to move at that position");
         }
         Collection<ChessMove> validMoves = validMoves(move.getStartPosition());
-        if (validMoves.contains(move) && piece.getTeamColor() == teamTurn) {
-            applyMove(move, piece);
-            setTeamTurn(teamTurn == TeamColor.WHITE ? TeamColor.BLACK : TeamColor.WHITE);
-        } else { throw new InvalidMoveException(); }
+        if (validMoves.contains(move)) {
+            if (piece.getTeamColor() == teamTurn) {
+                applyMove(move, piece);
+                setTeamTurn(teamTurn == TeamColor.WHITE ? TeamColor.BLACK : TeamColor.WHITE);
+            } else {
+                throw new InvalidMoveException("Error: Not your turn.");
+            }
+        } else { throw new InvalidMoveException("Error: Not a valid move."); }
     }
 
     /**

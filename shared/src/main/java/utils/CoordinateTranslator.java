@@ -3,7 +3,9 @@ package utils;
 import chess.*;
 
 public class CoordinateTranslator {
-    public static String toNotation(int row, int col) {
+    public static String toNotation(ChessPosition position) {
+        int row = position.getRow();
+        int col = position.getColumn();
         char colChar = (char) ('a' + col - 1);
         return "" + colChar + row;
     }

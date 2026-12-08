@@ -9,6 +9,7 @@ import model.*;
 import static chess.ChessGame.TeamColor.*;
 import static model.GameStatus.*;
 import server.websocket.ConnectionManager;
+import utils.CoordinateTranslator;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
 import org.eclipse.jetty.websocket.api.Session;
@@ -157,10 +158,12 @@ public class GameService {
         try {
             game.makeMove(move);
         } catch (InvalidMoveException e) {
-            throw new Exception("Error: Not your turn");
+            throw new Exception(e.getMessage());
         }
         connections.broadcast(null, gameID, new LoadGameMessage(gameData));
-        String message = String.format("%s moved from.", user);
+        String startPos = CoordinateTranslator.toNotation(move.getStartPosition());
+        String endPos = CoordinateTranslator.toNotation(move.getEndPosition());
+        String message = String.format("%s moved %s to %s.", user, startPos, endPos);
         connections.broadcast(authToken, gameID, new NotificationMessage(message));
 
         GameData updatedGame = new GameData(gameID, gameData.whiteUsername(), gameData.blackUsername(),

@@ -223,13 +223,15 @@ public class ChessClient {
                     
                     - redraw (redraws the chess board)
                     - leave (leaves the current game)
-                    - move <piece position> <position to move to>
+                    - move <piece position> <position to move to> <promotion piece (only if allowed)>
                     - resign (!!you will forfeit and end the game!!)
                     - highlight <position of piece> (highlights all legal moves for desired piece)
                     - help
                     """);
             case OBSERVER -> new EvalResponse(SUCCESS, """
                     
+                    - redraw (redraws the chess board)
+                    - highlight <position of piece> (highlights all legal moves for desired piece)
                     - leave (leaves the current game)
                     - help
                     """);
